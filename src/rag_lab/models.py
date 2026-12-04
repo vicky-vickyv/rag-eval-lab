@@ -22,3 +22,16 @@ class Block:
     printed_page: str  # label printed on the page ("vi", "20"), used to cite it
     source_file: str
     kind: str = "text"  # headings, lists and tables are separated in later steps
+
+
+@dataclass(frozen=True)
+class Chunk:
+    """A searchable piece of text, with the pages it came from."""
+
+    chunk_id: str  # unique across files, e.g. "nasa_se_handbook.pdf#12"
+    text: str
+    source_file: str
+    first_pdf_page: int
+    last_pdf_page: int
+    first_printed_page: str
+    last_printed_page: str
