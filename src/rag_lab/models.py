@@ -35,3 +35,4 @@ class Chunk:
     last_pdf_page: int
     first_printed_page: str
     last_printed_page: str
+    section: str = ""  # heading of the section the chunk belongs to, if known
