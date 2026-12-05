@@ -96,6 +96,17 @@ The default model is `BAAI/bge-small-en-v1.5`, run locally with `fastembed`:
 .venv\Scripts\python -m pip install -e ".[embed]"
 ```
 
+Build an index (about 3–4 minutes on a laptop CPU). Table-of-contents text is
+removed by default: blocks with dot leaders (`Phase A . . . . 23`), and whole
+pages that are at least half contents lines.
+
+```powershell
+.venv\Scripts\python -m rag_lab.build_index data/raw/nasa_se_handbook.pdf data/index/structure
+.venv\Scripts\python -m rag_lab.build_index data/raw/nasa_se_handbook.pdf data/index/fixed --strategy fixed
+```
+
+Add `--keep-contents` to build the baseline without this filter.
+
 ## Evaluation
 
 [`data/eval/questions.jsonl`](data/eval/questions.jsonl) holds 36 questions with
@@ -135,6 +146,24 @@ What the results show:
 - Questions with no answer still reach scores around 0.6, so a simple score
   cutoff will not reliably tell when to say "I don't know".
 
+### Removing contents pages
+
+The filter removed 38 blocks from PDF pages 3–7 (no dot leaders appear
+elsewhere in the handbook).
+
+| | Fixed | Fixed, no contents | Structure | Structure, no contents |
+|---|---|---|---|---|
+| Recall@1 | 42% | 47% | 56% | 58% |
+| Recall@5 | 81% | 83% | 89% | 89% |
+| Recall@10 | 89% | 92% | 97% | 97% |
+| MRR@5 | 0.56 | 0.61 | 0.69 | 0.71 |
+
+The change is small, within one or two questions, so it is a cleanup rather
+than a proven gain. The Phase C question shows why: its answer moved from rank
+9 to rank 7 but is still missed at k=5. The answer says "fabricate, code" while
+the question says "built, coded", and a three-word chunk (`3.0 System
+Description`) still scores higher. Removing contents fixed one of three causes.
+
 Limitations of this evaluation:
 
 - 36 questions is small: one question changes recall by about 3 points, so
@@ -157,7 +186,8 @@ Limitations of this evaluation:
 - [x] Run search on the handbook with a real embedding model
 - [x] Create an evaluation set and record a baseline
 - [x] Compare chunking strategies on retrieval quality
-- [ ] Remove contents-page chunks and measure the change
+- [x] Remove contents-page chunks and measure the change
+- [ ] Merge very small chunks and measure the change
 - [ ] Add hybrid search and reranking, and measure the change
 - [ ] Generate answers with citations and refusals
 - [ ] Move vector search to pgvector
