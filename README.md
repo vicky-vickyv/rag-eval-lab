@@ -96,20 +96,69 @@ The default model is `BAAI/bge-small-en-v1.5`, run locally with `fastembed`:
 .venv\Scripts\python -m pip install -e ".[embed]"
 ```
 
+## Evaluation
+
+[`data/eval/questions.jsonl`](data/eval/questions.jsonl) holds 36 questions with
+the PDF pages that answer them, and 5 questions the handbook cannot answer. A
+search result counts as a hit if its chunk covers one of the answer pages, so
+both chunking strategies are judged on the same questions.
+
+- **Recall@k:** share of questions with a hit in the top k results.
+- **MRR@k:** average of 1 / rank of the first hit, so a hit at rank 1 scores
+  1.0 and a hit at rank 2 scores 0.5.
+
+Build the indexes, then run:
+
+```powershell
+.venv\Scripts\python -m rag_lab.evaluate data/eval/questions.jsonl data/index/fixed data/index/structure --k 5
+```
+
+## Results
+
+Baseline with `bge-small-en-v1.5`, chunks of up to 300 words:
+
+| | Fixed size | Structure-aware |
+|---|---|---|
+| Recall@1 | 42% | 56% |
+| Recall@5 | 81% | 89% |
+| Recall@10 | 89% | 97% |
+| MRR@5 | 0.56 | 0.69 |
+| Best score, questions with an answer | 0.760 | 0.774 |
+| Best score, questions without one | 0.596 | 0.634 |
+
+What the results show:
+
+- Structure-aware chunks rank the answer higher at every k.
+- Contents-page chunks displace real answers. For "When is the hardware built
+  after the detailed design?" (Phase C), the top structure-aware results were
+  contents lines.
+- Questions with no answer still reach scores around 0.6, so a simple score
+  cutoff will not reliably tell when to say "I don't know".
+
+Limitations of this evaluation:
+
+- 36 questions is small: one question changes recall by about 3 points, so
+  differences of a few points are not meaningful.
+- The questions and answer pages were written by the author of the system,
+  after reading the pages, so their wording may be closer to the text than real
+  users' questions.
+- After the first run, the misses of both strategies were reviewed and 6
+  questions got additional pages that also answer them. The same labels are
+  used for both strategies.
+- A page-level hit does not prove that the chunk contains the answer, and a
+  chunk spanning two pages has two chances to match.
+
 ## Roadmap
 
 - [x] Load paragraph text from the PDF
 - [ ] Extract headings, lists and tables
 - [x] Build fixed-size and structure-aware chunking
-- [ ] Compare chunking strategies on retrieval quality
 - [x] Build vector search from scratch
-- [ ] Run search on the handbook with a real embedding model
-- [ ] Move vector search to pgvector
-- [ ] Create an evaluation set and record a baseline
+- [x] Run search on the handbook with a real embedding model
+- [x] Create an evaluation set and record a baseline
+- [x] Compare chunking strategies on retrieval quality
+- [ ] Remove contents-page chunks and measure the change
 - [ ] Add hybrid search and reranking, and measure the change
 - [ ] Generate answers with citations and refusals
+- [ ] Move vector search to pgvector
 - [ ] Serve through an API with Docker
-
-## Results
-
-No results yet. They will be added after the baseline is measured.

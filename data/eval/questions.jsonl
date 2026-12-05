@@ -1,0 +1,41 @@
+{"id": "q01", "question": "Which project phase turns a wide range of early mission ideas into candidate concepts?", "pdf_pages": [31], "kind": "life_cycle"}
+{"id": "q02", "question": "What should a project produce by the end of Phase A?", "pdf_pages": [33], "kind": "life_cycle"}
+{"id": "q03", "question": "In which phase does the team finish technology development and the preliminary design?", "pdf_pages": [35], "kind": "life_cycle"}
+{"id": "q04", "question": "When is the hardware actually built and the software coded after the detailed design?", "pdf_pages": [37], "kind": "life_cycle"}
+{"id": "q05", "question": "What work happens in the phase that ends with the launch of the system?", "pdf_pages": [39], "kind": "life_cycle"}
+{"id": "q06", "question": "What is the goal of the operations phase of a mission?", "pdf_pages": [41], "kind": "life_cycle"}
+{"id": "q07", "question": "What does a systems engineer do while a mission is being decommissioned and disposed of?", "pdf_pages": [41], "kind": "life_cycle"}
+{"id": "q08", "question": "What decision is made at the points that separate the life-cycle phases?", "pdf_pages": [27], "kind": "life_cycle"}
+{"id": "q09", "question": "What is a KDP?", "pdf_pages": [27], "kind": "abbreviation"}
+{"id": "q10", "question": "How can a project get relief from systems engineering requirements that do not fit it?", "pdf_pages": [44], "kind": "process"}
+{"id": "q11", "question": "Does an approved waiver change the baseline?", "pdf_pages": [159], "kind": "definition"}
+{"id": "q12", "question": "Who counts as a stakeholder of a project?", "pdf_pages": [55, 56], "kind": "definition"}
+{"id": "q13", "question": "How do mission success criteria relate to measures of effectiveness?", "pdf_pages": [62], "kind": "definition"}
+{"id": "q14", "question": "How should each requirement statement be worded?", "pdf_pages": [67], "kind": "process"}
+{"id": "q15", "question": "Which requirements have a large impact on cost or schedule when implemented?", "pdf_pages": [67], "kind": "definition"}
+{"id": "q16", "question": "How are measures of performance different from measures of effectiveness?", "pdf_pages": [71], "kind": "definition"}
+{"id": "q17", "question": "What are TPMs and how are they tracked?", "pdf_pages": [71, 204, 241], "kind": "abbreviation"}
+{"id": "q18", "question": "How are top-level requirements broken down and allocated to lower levels?", "pdf_pages": [72], "kind": "process"}
+{"id": "q19", "question": "What should the team consider when choosing between design alternatives?", "pdf_pages": [80], "kind": "process"}
+{"id": "q20", "question": "What does the technical team do when a product is bought from a vendor instead of built?", "pdf_pages": [91], "kind": "process"}
+{"id": "q21", "question": "What are the main activities in product verification?", "pdf_pages": [100], "kind": "process"}
+{"id": "q22", "question": "Who should validate a product, and in what environment?", "pdf_pages": [110, 136], "kind": "process"}
+{"id": "q23", "question": "How is a finished product handed over to the next level or to the end user?", "pdf_pages": [116, 118, 120], "kind": "process"}
+{"id": "q24", "question": "What is the top-level technical management document of a project, and when is it written?", "pdf_pages": [132, 133, 233], "kind": "definition"}
+{"id": "q25", "question": "What does it mean to trace requirements in both directions?", "pdf_pages": [142], "kind": "definition"}
+{"id": "q26", "question": "Which group coordinates the interfaces between systems built by different teams?", "pdf_pages": [147], "kind": "process"}
+{"id": "q27", "question": "How did NASA change its approach to risk management in 2008?", "pdf_pages": [152], "kind": "process"}
+{"id": "q28", "question": "What are the elements of configuration management?", "pdf_pages": [154], "kind": "process"}
+{"id": "q29", "question": "How are changes to an approved design controlled?", "pdf_pages": [158], "kind": "process"}
+{"id": "q30", "question": "What topics should a data management plan cover?", "pdf_pages": [162], "kind": "process"}
+{"id": "q31", "question": "How is technical progress monitored during a project?", "pdf_pages": [165], "kind": "process"}
+{"id": "q32", "question": "What criteria are used to compare alternative solutions to a decision?", "pdf_pages": [177], "kind": "process"}
+{"id": "q33", "question": "What are the four ways to show that a product meets its requirements?", "pdf_pages": [21, 103], "kind": "definition"}
+{"id": "q34", "question": "Why should trade studies be done before decisions are made?", "pdf_pages": [81], "kind": "process"}
+{"id": "q35", "question": "How does cost effectiveness guide systems engineering?", "pdf_pages": [21], "kind": "definition"}
+{"id": "q36", "question": "Which three elements must the systems approach integrate equally?", "pdf_pages": [22], "kind": "definition"}
+{"id": "n01", "question": "How much does a Falcon 9 launch cost?", "pdf_pages": [], "kind": "no_answer"}
+{"id": "n02", "question": "Which programming language is used for Mars rover flight software?", "pdf_pages": [], "kind": "no_answer"}
+{"id": "n03", "question": "Who was the NASA Administrator in 2020?", "pdf_pages": [], "kind": "no_answer"}
+{"id": "n04", "question": "How do I set up a Kubernetes cluster?", "pdf_pages": [], "kind": "no_answer"}
+{"id": "n05", "question": "What do astronauts eat on the International Space Station?", "pdf_pages": [], "kind": "no_answer"}
