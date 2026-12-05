@@ -62,12 +62,49 @@ Known limitations:
 - A header that appears on fewer than three nearby pages is kept.
 - A split word found nowhere else in the document keeps its line-end hyphen.
 
+## Chunking
+
+Two strategies are implemented, to be compared on retrieval quality:
+
+- **Fixed size:** 300 words with a 50-word overlap.
+- **Structure-aware:** whole paragraphs up to 300 words, a new chunk at every
+  numbered heading, and the section title added to chunks that lack it.
+
+On the handbook (119,077 words):
+
+| | Fixed size | Structure-aware |
+|---|---|---|
+| Chunks | 477 | 729 |
+| Median words | 300 | 184 |
+| Chunks mixing two sections | 210 (44%) | 0 of the detected sections |
+| Chunks under 50 words | 0% | 25% |
+
+Known limitations: table-of-contents lines are detected as headings, many
+headings are joined to their paragraph so only the section number is kept, and
+chunks with an added title can slightly exceed 300 words.
+
+## Vector search
+
+Search is built with plain NumPy: each vector is scaled to length 1, so one
+matrix product gives the cosine similarity between the question and every
+chunk. The index saves its vectors with the name of the model that made them,
+and refuses questions embedded with a different model.
+
+The default model is `BAAI/bge-small-en-v1.5`, run locally with `fastembed`:
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[embed]"
+```
+
 ## Roadmap
 
 - [x] Load paragraph text from the PDF
 - [ ] Extract headings, lists and tables
-- [ ] Compare chunking strategies
-- [ ] Build vector search from scratch, then move to pgvector
+- [x] Build fixed-size and structure-aware chunking
+- [ ] Compare chunking strategies on retrieval quality
+- [x] Build vector search from scratch
+- [ ] Run search on the handbook with a real embedding model
+- [ ] Move vector search to pgvector
 - [ ] Create an evaluation set and record a baseline
 - [ ] Add hybrid search and reranking, and measure the change
 - [ ] Generate answers with citations and refusals

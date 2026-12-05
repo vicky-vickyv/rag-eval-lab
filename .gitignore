@@ -12,6 +12,7 @@ __pycache__/
 
 # Source documents are downloaded locally, not stored in Git
 data/raw/
+data/index/
 
 # Editors
 .vscode/
