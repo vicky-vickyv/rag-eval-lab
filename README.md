@@ -105,7 +105,8 @@ pages that are at least half contents lines.
 .venv\Scripts\python -m rag_lab.build_index data/raw/nasa_se_handbook.pdf data/index/fixed --strategy fixed
 ```
 
-Add `--keep-contents` to build the baseline without this filter.
+Add `--keep-contents` to build the baseline without this filter, and
+`--min-words 0` to keep small chunks unmerged.
 
 ## Evaluation
 
@@ -164,6 +165,35 @@ than a proven gain. The Phase C question shows why: its answer moved from rank
 the question says "built, coded", and a three-word chunk (`3.0 System
 Description`) still scores higher. Removing contents fixed one of three causes.
 
+### Merging small chunks
+
+Structure-aware chunking left 24% of chunks under 50 words, some only a heading.
+Chunks under 50 words are now joined to a neighbour: a chunk that starts with a
+heading goes in front of the next chunk (so `3.0 System Description` becomes
+context for `3.1 ...`), and any other small chunk joins the previous chunk of
+its section. The 50-word threshold was chosen before measuring, so it is not
+tuned to these questions.
+
+| | Structure, no contents | + merged small chunks |
+|---|---|---|
+| Chunks | 698 | 566 |
+| Median words | 192 | 234 |
+| Chunks under 50 words | 24% | 0% |
+| Recall@1 | 58% | 56% |
+| Recall@5 | 89% | 92% |
+| Recall@10 | 97% | 97% |
+| MRR@5 | 0.71 | 0.70 |
+| Best score, questions with an answer | 0.772 | 0.772 |
+| Best score, questions without one | 0.636 | 0.605 |
+
+Retrieval did not clearly change: one question was gained at k=5 and one lost
+at k=1. The useful effect is on questions the handbook cannot answer. Their best
+matches were often tiny chunks: "How much does a Falcon 9 launch cost?" matched
+a 4-word chunk at 0.675, and after merging its best match scores 0.581. The gap
+between answerable and unanswerable questions grew from 0.136 to 0.167, which
+should help when deciding to answer "I don't know". It also means 19% fewer
+chunks to embed and store. Merging is on by default (`--min-words 50`).
+
 Limitations of this evaluation:
 
 - 36 questions is small: one question changes recall by about 3 points, so
@@ -187,7 +217,7 @@ Limitations of this evaluation:
 - [x] Create an evaluation set and record a baseline
 - [x] Compare chunking strategies on retrieval quality
 - [x] Remove contents-page chunks and measure the change
-- [ ] Merge very small chunks and measure the change
+- [x] Merge very small chunks and measure the change
 - [ ] Add hybrid search and reranking, and measure the change
 - [ ] Generate answers with citations and refusals
 - [ ] Move vector search to pgvector

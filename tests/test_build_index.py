@@ -18,7 +18,9 @@ def fake_pdf(monkeypatch):
     monkeypatch.setattr(build_index, "load_pdf", lambda path: BLOCKS)
 
 
-def build(tmp_path, *options):
+def build(tmp_path, *options, merge=False):
+    if not merge:
+        options = ("--min-words", "0", *options)  # keep the tiny test chunks apart
     out = tmp_path / "index"
     build_index.main(["book.pdf", str(out), *options], embedder=KeywordEmbedder())
     return VectorIndex.load(out)
@@ -44,3 +46,9 @@ def test_strategy_is_chosen_by_option(tmp_path):
 def test_unknown_strategy_is_rejected(tmp_path):
     with pytest.raises(SystemExit):
         build(tmp_path, "--strategy", "random")
+
+
+def test_small_chunks_are_merged_by_default(tmp_path):
+    index = build(tmp_path, merge=True)
+    assert len(index.chunks) == 1  # heading + 6-word paragraph is one chunk
+    assert index.chunks[0].text == "3.1 Risk Management risk of a late launch is tracked"

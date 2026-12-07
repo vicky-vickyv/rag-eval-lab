@@ -3,6 +3,7 @@
 Usage:
     python -m rag_lab.build_index data/raw/nasa_se_handbook.pdf data/index/structure
     python -m rag_lab.build_index data/raw/nasa_se_handbook.pdf data/index/fixed --strategy fixed
+    python -m rag_lab.build_index data/raw/nasa_se_handbook.pdf data/index/no-merge --min-words 0
 """
 
 import argparse
@@ -14,7 +15,7 @@ from rag_lab.filters import remove_contents
 from rag_lab.loader import load_pdf
 from rag_lab.vector_index import VectorIndex
 
-STRATEGIES = {"fixed": fixed_size_chunks, "structure": structure_chunks}
+STRATEGIES = ["fixed", "structure"]
 
 
 def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> VectorIndex:
@@ -24,6 +25,8 @@ def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> Vec
     parser.add_argument("--strategy", choices=STRATEGIES, default="structure")
     parser.add_argument("--size", type=int, default=300, help="maximum words per chunk")
     parser.add_argument("--overlap", type=int, default=50, help="words repeated between chunks")
+    parser.add_argument("--min-words", type=int, default=50,
+                        help="join smaller structure chunks to a neighbour (0 = off)")
     parser.add_argument("--keep-contents", action="store_true", help="keep table-of-contents text")
     args = parser.parse_args(argv)
 
@@ -33,7 +36,10 @@ def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> Vec
         blocks = remove_contents(blocks)
         print(f"removed {before - len(blocks)} contents blocks")
 
-    chunks = STRATEGIES[args.strategy](blocks, args.size, args.overlap)
+    if args.strategy == "structure":
+        chunks = structure_chunks(blocks, args.size, args.overlap, args.min_words)
+    else:
+        chunks = fixed_size_chunks(blocks, args.size, args.overlap)
     embedder = embedder or FastEmbedder()
     start = time.perf_counter()
     index = VectorIndex.build(chunks, embedder)

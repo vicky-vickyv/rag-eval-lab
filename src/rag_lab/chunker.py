@@ -7,6 +7,7 @@ Two strategies, so they can be compared:
 """
 
 import re
+from dataclasses import dataclass
 from itertools import groupby
 
 from rag_lab.models import Block, Chunk
@@ -83,7 +84,9 @@ def section_title(text: str) -> str:
     return text if len(words) <= HEADING_MAX_WORDS else words[0]
 
 
-def structure_chunks(blocks: list[Block], size: int = 300, overlap: int = 50) -> list[Chunk]:
+def structure_chunks(
+    blocks: list[Block], size: int = 300, overlap: int = 50, min_words: int = 50
+) -> list[Chunk]:
     """Pack whole blocks into chunks of at most `size` words.
 
     1. Add the next block while the chunk stays within `size` words.
@@ -91,24 +94,24 @@ def structure_chunks(blocks: list[Block], size: int = 300, overlap: int = 50) ->
     3. A block longer than `size` on its own is cut with overlapping windows.
 
     Chunks that do not start with their heading get the section title first,
-    so every chunk says which section it belongs to.
+    so every chunk says which section it belongs to. Chunks shorter than
+    `min_words` are joined to a neighbour (see merge_small); 0 turns this off.
     """
     check_settings(size, overlap)
+    if min_words < 0:
+        raise ValueError("min_words must be at least 0")
     chunks: list[Chunk] = []
 
     for source, file_blocks in groupby(blocks, key=lambda b: b.source_file):
+        pieces: list[Piece] = []
         section = ""
         current: list[Block] = []
         count = 0
 
-        def add(piece: list[Word], starts_with_heading: bool) -> None:
-            title = "" if starts_with_heading else section
-            chunks.append(make_chunk(len(chunks), source, piece, section, title))
-
         def flush() -> None:
             nonlocal current, count
             if current:
-                add(words_of(current), is_heading(current[0].text))
+                pieces.append(Piece(words_of(current), section, is_heading(current[0].text)))
             current, count = [], 0
 
         for block in file_blocks:
@@ -122,8 +125,9 @@ def structure_chunks(blocks: list[Block], size: int = 300, overlap: int = 50) ->
                 if not lead:
                     flush()
                 long_blocks = lead + [block]
-                for i, piece in enumerate(windows(words_of(long_blocks), size, overlap)):
-                    add(piece, starts_with_heading=i == 0 and is_heading(long_blocks[0].text))
+                for i, words in enumerate(windows(words_of(long_blocks), size, overlap)):
+                    starts = i == 0 and is_heading(long_blocks[0].text)
+                    pieces.append(Piece(words, section, starts, cut=True))
                 current, count = [], 0
                 continue
             if count + n > size:  # rule 1
@@ -131,4 +135,48 @@ def structure_chunks(blocks: list[Block], size: int = 300, overlap: int = 50) ->
             current.append(block)
             count += n
         flush()
+
+        for p in merge_small(pieces, min_words):
+            title = "" if p.starts_with_heading else p.section
+            chunks.append(make_chunk(len(chunks), source, p.words, p.section, title))
     return chunks
+
+
+@dataclass(frozen=True)
+class Piece:
+    """A chunk before it gets its id and title."""
+
+    words: list[Word]
+    section: str
+    starts_with_heading: bool
+    cut: bool = False  # part of a long block, already overlapping its neighbours
+
+
+def merge_small(pieces: list[Piece], min_words: int) -> list[Piece]:
+    """Join pieces shorter than `min_words` to a neighbour.
+
+    - A short piece that starts with a heading (often the heading alone, as in
+      "3.0 System Description" before "3.1 ...") is put in front of the next
+      piece, so the parent heading becomes context for it.
+    - Another short piece is added to the previous piece of the same section.
+    - Pieces cut from a long block are never added to the previous piece,
+      because they already repeat its last words.
+    """
+    merged: list[Piece] = []
+    carry: Piece | None = None
+    for p in pieces:
+        if carry:  # the heading waiting in front of this piece
+            p = Piece(carry.words + p.words, p.section, True, p.cut)
+            carry = None
+        if len(p.words) >= min_words:
+            merged.append(p)
+        elif p.starts_with_heading:
+            carry = p
+        elif merged and merged[-1].section == p.section and not p.cut:
+            last = merged[-1]
+            merged[-1] = Piece(last.words + p.words, last.section, last.starts_with_heading, last.cut)
+        else:
+            merged.append(p)
+    if carry:  # a heading at the very end has nothing after it
+        merged.append(carry)
+    return merged

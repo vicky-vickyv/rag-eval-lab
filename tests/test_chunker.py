@@ -1,6 +1,11 @@
 import pytest
 
-from rag_lab.chunker import fixed_size_chunks, is_heading, section_title, structure_chunks
+from rag_lab.chunker import (
+    fixed_size_chunks,
+    is_heading,
+    section_title,
+    structure_chunks,
+)
 from rag_lab.models import Block
 
 
@@ -125,7 +130,7 @@ def test_lesson_example_packs_whole_blocks_and_splits_at_headings():
         heading("4.2 Technical Requirements Definition"),
         numbered(100, start=330),
     ]
-    chunks = structure_chunks(blocks, size=300, overlap=50)
+    chunks = structure_chunks(blocks, size=300, overlap=50, min_words=0)
     assert [len(body(c).split()) for c in chunks] == [283, 50, 104]
     assert [c.section for c in chunks] == ["4.1 Stakeholder Expectations"] * 2 + [
         "4.2 Technical Requirements Definition"
@@ -167,3 +172,53 @@ def test_structure_chunks_never_mix_files():
 def test_structure_chunks_reject_bad_overlap():
     with pytest.raises(ValueError):
         structure_chunks([numbered(10)], size=300, overlap=300)
+
+
+# --- Structure-aware: merging small chunks ---
+
+
+def test_small_chunk_joins_the_previous_one_in_its_section():
+    blocks = [
+        heading("4.1 Stakeholder Expectations"),
+        numbered(200),
+        numbered(80, start=200),
+        numbered(50, start=280),
+        heading("4.2 Technical Requirements Definition"),
+        numbered(100, start=330),
+    ]
+    chunks = structure_chunks(blocks, size=300, overlap=50, min_words=60)
+    assert [len(body(c).split()) for c in chunks] == [333, 104]  # 283 + 50, then 104
+    assert chunks[0].text.endswith("w329")
+
+
+def test_lone_heading_is_put_in_front_of_the_next_section():
+    blocks = [heading("3.0 System Description"), heading("3.1 Purpose"), numbered(100)]
+    assert len(structure_chunks(blocks, min_words=0)) == 2  # without merging
+
+    (chunk,) = structure_chunks(blocks, min_words=50)
+    assert chunk.text.startswith("3.0 System Description 3.1 Purpose w0")
+    assert chunk.section == "3.1 Purpose"
+
+
+def test_small_chunk_is_not_joined_across_sections():
+    blocks = [heading("4.1 Expectations"), numbered(100), heading("4.2 Requirements"), numbered(10, start=100)]
+    chunks = structure_chunks(blocks, min_words=50)
+    # "4.2 Requirements" + 10 words starts with a heading but has nothing after it
+    assert [c.section for c in chunks] == ["4.1 Expectations", "4.2 Requirements"]
+
+
+def test_first_small_chunk_without_heading_stays_alone():
+    chunks = structure_chunks([numbered(20), heading("1.1 Purpose"), numbered(100, start=20)])
+    assert [len(c.text.split()) for c in chunks] == [20, 102]
+
+
+def test_pieces_of_a_long_block_are_never_joined_back():
+    # 345 words: the second window (w250-w344) is short but already overlaps the first
+    chunks = structure_chunks([numbered(345)], size=300, overlap=50, min_words=100)
+    assert [first_word(c) for c in chunks] == ["w0", "w250"]
+
+
+def test_merging_can_be_turned_off_and_rejects_negative_sizes():
+    assert len(structure_chunks([heading("3.0 A"), heading("3.1 B")], min_words=0)) == 2
+    with pytest.raises(ValueError):
+        structure_chunks([numbered(10)], min_words=-1)
