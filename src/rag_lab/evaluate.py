@@ -6,6 +6,7 @@ different chunking strategies can be compared on the same questions.
 
 Usage:
     python -m rag_lab.evaluate data/eval/questions.jsonl data/index/fixed data/index/structure
+    python -m rag_lab.evaluate data/eval/questions.jsonl data/index/structure --modes vector keyword hybrid
 """
 
 import argparse
@@ -13,10 +14,19 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import mean
+from typing import Protocol
 
 from rag_lab.embedder import Embedder, FastEmbedder
+from rag_lab.hybrid import HybridSearcher
+from rag_lab.keyword_index import KeywordIndex
 from rag_lab.models import Chunk
 from rag_lab.vector_index import VectorIndex
+
+
+class Searcher(Protocol):
+    """Vector, keyword and hybrid search all answer this call."""
+
+    def ask(self, question: str, embedder: Embedder, k: int = 5) -> list[tuple[Chunk, float]]: ...
 
 
 @dataclass(frozen=True)
@@ -59,7 +69,7 @@ def first_hit_rank(results: list[tuple[Chunk, float]], case: Case) -> int | None
     return None
 
 
-def evaluate(index: VectorIndex, embedder: Embedder, cases: list[Case], k: int = 5) -> Report:
+def evaluate(index: Searcher, embedder: Embedder | None, cases: list[Case], k: int = 5) -> Report:
     answerable = [c for c in cases if c.pdf_pages]
     if not answerable:
         raise ValueError("need at least one question with an answer page")
@@ -94,19 +104,38 @@ def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> Non
     parser.add_argument("questions")
     parser.add_argument("indexes", nargs="+", help="folders saved by VectorIndex.save")
     parser.add_argument("--k", type=int, default=5)
+    parser.add_argument(
+        "--modes", nargs="+", choices=["vector", "keyword", "hybrid"], default=["vector"]
+    )
     args = parser.parse_args(argv)
 
     cases = load_cases(args.questions)
-    embedder = embedder or FastEmbedder()
+    if embedder is None and set(args.modes) != {"keyword"}:
+        embedder = FastEmbedder()  # keyword search alone needs no model
     for folder in args.indexes:
-        report = evaluate(VectorIndex.load(folder), embedder, cases, args.k)
-        print(f"\n{Path(folder).name}  (k={report.k})")
-        print(f"  Recall@{report.k}: {report.recall:.0%}   MRR@{report.k}: {report.mrr:.2f}")
-        for kind, value in report.by_kind.items():
-            print(f"  {kind:<14} {value:.0%}")
-        print(f"  top score: answerable {report.answer_top_score:.3f}, "
-              f"no answer {report.no_answer_top_score:.3f}")
-        print(f"  missed: {', '.join(report.misses) or 'none'}")
+        index = VectorIndex.load(folder)
+        for mode in args.modes:
+            searcher = make_searcher(index, mode)
+            print_report(f"{Path(folder).name} [{mode}]", evaluate(searcher, embedder, cases, args.k))
+
+
+def make_searcher(index: VectorIndex, mode: str) -> Searcher:
+    if mode == "keyword":
+        return KeywordIndex(index.chunks)
+    if mode == "hybrid":
+        return HybridSearcher(index)
+    return index
+
+
+def print_report(name: str, report: Report) -> None:
+    print(f"\n{name}  (k={report.k})")
+    print(f"  Recall@{report.k}: {report.recall:.0%}   MRR@{report.k}: {report.mrr:.2f}")
+    for kind, value in report.by_kind.items():
+        print(f"  {kind:<14} {value:.0%}")
+    # Scores are on different scales per mode (cosine, BM25, RRF): compare within a mode only
+    print(f"  top score: answerable {report.answer_top_score:.3f}, "
+          f"no answer {report.no_answer_top_score:.3f}")
+    print(f"  missed: {', '.join(report.misses) or 'none'}")
 
 
 if __name__ == "__main__":

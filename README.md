@@ -194,6 +194,47 @@ between answerable and unanswerable questions grew from 0.136 to 0.167, which
 should help when deciding to answer "I don't know". It also means 19% fewer
 chunks to embed and store. Merging is on by default (`--min-words 50`).
 
+### Hybrid search
+
+Keyword search uses BM25, written from scratch (`k1 = 1.5`, `b = 0.75`). Hybrid
+search takes the top 50 results of vector and keyword search and combines them
+with Reciprocal Rank Fusion (`rrf_k = 60`): each chunk scores
+`1 / (60 + rank)` in each list, so ranks are combined, not the two searches'
+incompatible scores. All settings are the common defaults, fixed before
+measuring.
+
+```powershell
+.venv\Scripts\python -m rag_lab.evaluate data/eval/questions.jsonl data/index/structure-merged --modes vector keyword hybrid
+```
+
+On the structure-aware index with merged small chunks:
+
+| | Vector | Keyword (BM25) | Hybrid |
+|---|---|---|---|
+| Recall@1 | 56% | 47% | 64% |
+| Recall@5 | 92% | 61% | 89% |
+| Recall@10 | 97% | 89% | 94% |
+| MRR@5 | 0.70 | 0.53 | 0.75 |
+
+Hybrid search puts the answer first more often (3 more questions at k=1) but
+finds slightly fewer answers deeper in the list (1 fewer at k=5 and k=10). With
+36 questions these are small differences, so neither mode is a clear winner.
+
+What the individual questions show:
+
+- **Exact words help.** "When is the hardware actually built and the software
+  coded after the detailed design?" was missed by vector search (rank 7).
+  Keyword search matched "hardware", "software" and "detailed design" (rank 2),
+  and hybrid search ranked it 3rd.
+- **Abbreviations were not a problem here.** "What is a KDP?" was rank 1 with
+  vector search but rank 6 with keyword search: "KDP" appears in 14 chunks, and
+  an acronym list ranked highest.
+- **Fusion rewards agreement on the same chunk.** For "How can a project get
+  relief from systems engineering requirements?", vector search ranked an
+  answer 2nd and keyword search ranked one 1st, but they were different chunks
+  of the same page. Neither got credit from both lists, and hybrid search
+  ranked the answer 9th.
+
 Limitations of this evaluation:
 
 - 36 questions is small: one question changes recall by about 3 points, so
@@ -218,7 +259,8 @@ Limitations of this evaluation:
 - [x] Compare chunking strategies on retrieval quality
 - [x] Remove contents-page chunks and measure the change
 - [x] Merge very small chunks and measure the change
-- [ ] Add hybrid search and reranking, and measure the change
+- [x] Add hybrid search (BM25 + vector) and measure the change
+- [ ] Add reranking and measure the change
 - [ ] Generate answers with citations and refusals
 - [ ] Move vector search to pgvector
 - [ ] Serve through an API with Docker

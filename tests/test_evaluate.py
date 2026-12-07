@@ -103,5 +103,32 @@ def test_command_prints_a_report_per_index(tmp_path, capsys):
     main([str(path), str(tmp_path / "small"), "--k", "1"], embedder=KeywordEmbedder())
 
     out = capsys.readouterr().out
-    assert "small  (k=1)" in out
+    assert "small [vector]  (k=1)" in out
     assert "Recall@1: 100%" in out
+
+
+def test_command_compares_search_modes(tmp_path, capsys):
+    VectorIndex.build(CHUNKS, KeywordEmbedder()).save(tmp_path / "small")
+    path = tmp_path / "q.jsonl"
+    path.write_text(json.dumps({"id": "a", "question": "verification", "pdf_pages": [10], "kind": "definition"}), "utf-8")
+
+    main([str(path), str(tmp_path / "small"), "--modes", "vector", "keyword", "hybrid"], embedder=KeywordEmbedder())
+
+    out = capsys.readouterr().out
+    for mode in ("vector", "keyword", "hybrid"):
+        assert f"small [{mode}]  (k=5)" in out
+
+
+def test_keyword_mode_does_not_load_the_embedding_model(tmp_path, monkeypatch, capsys):
+    import rag_lab.evaluate as evaluate_module
+
+    def no_model():
+        raise AssertionError("the embedding model should not be loaded")
+
+    monkeypatch.setattr(evaluate_module, "FastEmbedder", no_model)
+    VectorIndex.build(CHUNKS, KeywordEmbedder()).save(tmp_path / "small")
+    path = tmp_path / "q.jsonl"
+    path.write_text(json.dumps({"id": "a", "question": "verification", "pdf_pages": [10], "kind": "definition"}), "utf-8")
+
+    main([str(path), str(tmp_path / "small"), "--modes", "keyword"])
+    assert "Recall@5: 100%" in capsys.readouterr().out
