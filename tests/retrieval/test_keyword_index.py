@@ -1,6 +1,6 @@
 import pytest
 
-from rag_lab.keyword_index import KeywordIndex, tokenize
+from rag_lab.retrieval.keyword_index import KeywordIndex, tokenize
 from rag_lab.models import Chunk
 
 

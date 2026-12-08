@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rag_lab.embedder import Embedder
+from rag_lab.retrieval.embedder import Embedder
 from rag_lab.models import Chunk
 
 

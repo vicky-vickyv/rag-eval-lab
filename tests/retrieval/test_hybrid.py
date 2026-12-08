@@ -1,9 +1,9 @@
 import pytest
 
-from rag_lab.hybrid import HybridSearcher, reciprocal_rank_fusion
+from rag_lab.retrieval.hybrid import HybridSearcher, reciprocal_rank_fusion
 from rag_lab.models import Chunk
-from rag_lab.vector_index import VectorIndex
-from tests.test_vector_index import KeywordEmbedder
+from rag_lab.retrieval.vector_index import VectorIndex
+from tests.fakes import KeywordEmbedder
 
 
 def chunk(n, text):

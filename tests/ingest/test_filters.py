@@ -1,4 +1,4 @@
-from rag_lab.filters import is_contents_line, remove_contents
+from rag_lab.ingest.filters import is_contents_line, remove_contents
 from rag_lab.models import Block
 
 

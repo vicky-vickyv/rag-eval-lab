@@ -49,6 +49,28 @@ py -3.12 -m venv .venv
 Download the [handbook PDF](https://www.nasa.gov/sites/default/files/atoms/files/nasa_systems_engineering_handbook_0.pdf)
 to `data/raw/nasa_se_handbook.pdf`. The PDF is not stored in this repository.
 
+## Project structure
+
+The code follows the order of the pipeline: `ingest` prepares the document, `retrieval` searches it, and two commands at the top build and measure everything.
+
+```text
+src/rag_lab/
+├── models.py            shared data shapes (Line, Block, Chunk)
+├── ingest/              PDF -> chunks
+│   ├── loader.py           PDF -> clean text blocks
+│   ├── filters.py          remove contents pages
+│   └── chunker.py          blocks -> chunks
+├── retrieval/           chunks -> ranked results
+│   ├── embedder.py         text -> vectors (the model)
+│   ├── vector_index.py     search by meaning
+│   ├── keyword_index.py    search by exact words (BM25)
+│   └── hybrid.py           combine both rankings (RRF)
+├── build_index.py       command: PDF -> saved index
+└── evaluate.py          command: measure Recall@k and MRR
+```
+
+`tests/` has the same folders. Shared fake pieces for tests are in `tests/fakes.py`.
+
 ## PDF loading
 
 The loader uses word positions to remove repeated headers, read columns in

@@ -16,11 +16,11 @@ from pathlib import Path
 from statistics import mean
 from typing import Protocol
 
-from rag_lab.embedder import Embedder, FastEmbedder
-from rag_lab.hybrid import HybridSearcher
-from rag_lab.keyword_index import KeywordIndex
+from rag_lab.retrieval.embedder import Embedder, FastEmbedder
+from rag_lab.retrieval.hybrid import HybridSearcher
+from rag_lab.retrieval.keyword_index import KeywordIndex
 from rag_lab.models import Chunk
-from rag_lab.vector_index import VectorIndex
+from rag_lab.retrieval.vector_index import VectorIndex
 
 
 class Searcher(Protocol):

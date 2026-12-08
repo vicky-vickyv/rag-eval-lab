@@ -1,6 +1,6 @@
 import pytest
 
-from rag_lab.chunker import (
+from rag_lab.ingest.chunker import (
     fixed_size_chunks,
     is_heading,
     section_title,

@@ -10,10 +10,10 @@ rrf_k = 60 is the value from the original RRF paper; a larger value makes
 lower ranks count relatively more.
 """
 
-from rag_lab.embedder import Embedder
-from rag_lab.keyword_index import KeywordIndex
+from rag_lab.retrieval.embedder import Embedder
+from rag_lab.retrieval.keyword_index import KeywordIndex
 from rag_lab.models import Chunk
-from rag_lab.vector_index import VectorIndex
+from rag_lab.retrieval.vector_index import VectorIndex
 
 
 def reciprocal_rank_fusion(rankings: list[list[Chunk]], rrf_k: int = 60) -> list[tuple[Chunk, float]]:

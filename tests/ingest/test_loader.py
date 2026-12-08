@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pdfplumber
 
-from rag_lab.loader import (
+from rag_lab.ingest.loader import (
     count_words,
     find_gutter,
     group_rows,

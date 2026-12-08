@@ -4,8 +4,8 @@ import pytest
 
 from rag_lab.evaluate import Case, evaluate, first_hit_rank, is_relevant, load_cases, main
 from rag_lab.models import Chunk
-from rag_lab.vector_index import VectorIndex
-from tests.test_vector_index import KeywordEmbedder
+from rag_lab.retrieval.vector_index import VectorIndex
+from tests.fakes import KeywordEmbedder
 
 
 def chunk(n, text, first, last=None):

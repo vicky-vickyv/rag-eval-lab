@@ -2,8 +2,8 @@ import pytest
 
 from rag_lab import build_index
 from rag_lab.models import Block
-from rag_lab.vector_index import VectorIndex
-from tests.test_vector_index import KeywordEmbedder
+from rag_lab.retrieval.vector_index import VectorIndex
+from tests.fakes import KeywordEmbedder
 
 BLOCKS = [
     Block("Table of Contents", 3, "iii", "book.pdf"),

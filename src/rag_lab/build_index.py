@@ -9,11 +9,11 @@ Usage:
 import argparse
 import time
 
-from rag_lab.chunker import fixed_size_chunks, structure_chunks
-from rag_lab.embedder import Embedder, FastEmbedder
-from rag_lab.filters import remove_contents
-from rag_lab.loader import load_pdf
-from rag_lab.vector_index import VectorIndex
+from rag_lab.ingest.chunker import fixed_size_chunks, structure_chunks
+from rag_lab.retrieval.embedder import Embedder, FastEmbedder
+from rag_lab.ingest.filters import remove_contents
+from rag_lab.ingest.loader import load_pdf
+from rag_lab.retrieval.vector_index import VectorIndex
 
 STRATEGIES = ["fixed", "structure"]
 
