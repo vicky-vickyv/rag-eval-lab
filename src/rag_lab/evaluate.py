@@ -6,7 +6,7 @@ different chunking strategies can be compared on the same questions.
 
 Usage:
     python -m rag_lab.evaluate data/eval/questions.jsonl data/index/fixed data/index/structure
-    python -m rag_lab.evaluate data/eval/questions.jsonl data/index/structure --modes vector keyword hybrid
+    python -m rag_lab.evaluate data/eval/questions.jsonl data/index/structure --modes vector keyword hybrid rerank
 """
 
 import argparse
@@ -14,19 +14,14 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import mean
-from typing import Protocol
 
 from rag_lab.retrieval.embedder import Embedder, FastEmbedder
 from rag_lab.retrieval.hybrid import HybridSearcher
 from rag_lab.retrieval.keyword_index import KeywordIndex
+from rag_lab.retrieval.reranker import FastReranker, RerankSearcher, Reranker
+from rag_lab.retrieval.searcher import Searcher
 from rag_lab.models import Chunk
 from rag_lab.retrieval.vector_index import VectorIndex
-
-
-class Searcher(Protocol):
-    """Vector, keyword and hybrid search all answer this call."""
-
-    def ask(self, question: str, embedder: Embedder, k: int = 5) -> list[tuple[Chunk, float]]: ...
 
 
 @dataclass(frozen=True)
@@ -99,31 +94,39 @@ def evaluate(index: Searcher, embedder: Embedder | None, cases: list[Case], k: i
     )
 
 
-def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> None:
+def main(
+    argv: list[str] | None = None,
+    embedder: Embedder | None = None,
+    reranker: Reranker | None = None,
+) -> None:
     parser = argparse.ArgumentParser(description="Measure retrieval quality")
     parser.add_argument("questions")
     parser.add_argument("indexes", nargs="+", help="folders saved by VectorIndex.save")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument(
-        "--modes", nargs="+", choices=["vector", "keyword", "hybrid"], default=["vector"]
+        "--modes", nargs="+", choices=["vector", "keyword", "hybrid", "rerank"], default=["vector"]
     )
     args = parser.parse_args(argv)
 
     cases = load_cases(args.questions)
     if embedder is None and set(args.modes) != {"keyword"}:
         embedder = FastEmbedder()  # keyword search alone needs no model
+    if reranker is None and "rerank" in args.modes:
+        reranker = FastReranker()
     for folder in args.indexes:
         index = VectorIndex.load(folder)
         for mode in args.modes:
-            searcher = make_searcher(index, mode)
+            searcher = make_searcher(index, mode, reranker)
             print_report(f"{Path(folder).name} [{mode}]", evaluate(searcher, embedder, cases, args.k))
 
 
-def make_searcher(index: VectorIndex, mode: str) -> Searcher:
+def make_searcher(index: VectorIndex, mode: str, reranker: Reranker | None = None) -> Searcher:
     if mode == "keyword":
         return KeywordIndex(index.chunks)
     if mode == "hybrid":
         return HybridSearcher(index)
+    if mode == "rerank":
+        return RerankSearcher(HybridSearcher(index), reranker)  # hybrid finds, reranker reorders
     return index
 
 

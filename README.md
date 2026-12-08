@@ -64,7 +64,9 @@ src/rag_lab/
 │   ├── embedder.py         text -> vectors (the model)
 │   ├── vector_index.py     search by meaning
 │   ├── keyword_index.py    search by exact words (BM25)
-│   └── hybrid.py           combine both rankings (RRF)
+│   ├── hybrid.py           combine both rankings (RRF)
+│   ├── reranker.py         reorder the top results with a cross-encoder
+│   └── searcher.py         the shared search interface
 ├── build_index.py       command: PDF -> saved index
 └── evaluate.py          command: measure Recall@k and MRR
 ```
@@ -270,6 +272,46 @@ Limitations of this evaluation:
 - A page-level hit does not prove that the chunk contains the answer, and a
   chunk spanning two pages has two chances to match.
 
+### Reranking
+
+Embeddings compare a question and a chunk as two separate vectors. A
+cross-encoder reads the question and one chunk together and scores how well the
+chunk answers it, which is more accurate but slower. So it only reorders the
+top 20 results of hybrid search instead of scoring all 566 chunks:
+
+```text
+question -> hybrid search -> top 20 -> cross-encoder scores each pair -> top k
+```
+
+Model: `Xenova/ms-marco-MiniLM-L-6-v2` (about 80 MB, Apache-2.0, runs on the CPU).
+The number of candidates (20) was chosen before measuring and not tuned.
+
+```powershell
+python -m rag_lab.evaluate data/eval/questions.jsonl data/index/structure-merged --modes vector hybrid rerank
+```
+
+| | Vector | Hybrid | Hybrid + rerank |
+|---|---|---|---|
+| Recall@1 | 56% | 64% | **83%** |
+| Recall@5 | 92% | 89% | **94%** |
+| Recall@10 | 97% | 94% | 97% |
+| MRR@5 | 0.70 | 0.75 | **0.87** |
+
+What this shows:
+
+- **The gain is in the ranking, not in finding more.** Recall@10 did not change
+  (97%), but the right page moved up: Recall@1 went from 64% to 83%, which is
+  7 of the 36 questions.
+- **The reranker also separates unanswerable questions more clearly.** The mean
+  top score is 4.6 for questions with an answer and -7.9 for the 5 without.
+  Vector search gave 0.77 and 0.61. This suggests a refusal threshold could work,
+  but it has not been tested yet.
+- **Two questions are still missed at k=5** (q18, q31). The reranker can only
+  reorder what hybrid search found, so a page missing from the top 20 stays missing.
+
+Limits: only one reranker was tried, the evaluation has the same limitations as
+above, and the extra time per question was not measured.
+
 ## Roadmap
 
 - [x] Load paragraph text from the PDF
@@ -282,7 +324,7 @@ Limitations of this evaluation:
 - [x] Remove contents-page chunks and measure the change
 - [x] Merge very small chunks and measure the change
 - [x] Add hybrid search (BM25 + vector) and measure the change
-- [ ] Add reranking and measure the change
+- [x] Add reranking and measure the change
 - [ ] Generate answers with citations and refusals
 - [ ] Move vector search to pgvector
 - [ ] Serve through an API with Docker

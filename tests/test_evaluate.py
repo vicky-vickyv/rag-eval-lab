@@ -132,3 +132,20 @@ def test_keyword_mode_does_not_load_the_embedding_model(tmp_path, monkeypatch, c
 
     main([str(path), str(tmp_path / "small"), "--modes", "keyword"])
     assert "Recall@5: 100%" in capsys.readouterr().out
+
+
+def test_rerank_mode_uses_the_reranker_given_to_the_command(tmp_path, capsys):
+    class LastChunkFirst:
+        name = "fake-reranker"
+
+        def score(self, question, texts):
+            return [float(i) for i in range(len(texts))]
+
+    VectorIndex.build(CHUNKS, KeywordEmbedder()).save(tmp_path / "small")
+    path = tmp_path / "q.jsonl"
+    path.write_text(json.dumps({"id": "a", "question": "verification", "pdf_pages": [10], "kind": "definition"}), "utf-8")
+
+    main([str(path), str(tmp_path / "small"), "--modes", "rerank", "--k", "1"],
+         embedder=KeywordEmbedder(), reranker=LastChunkFirst())
+
+    assert "small [rerank]  (k=1)" in capsys.readouterr().out
