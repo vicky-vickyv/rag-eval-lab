@@ -67,8 +67,14 @@ src/rag_lab/
 │   ├── hybrid.py           combine both rankings (RRF)
 │   ├── reranker.py         reorder the top results with a cross-encoder
 │   └── searcher.py         the shared search interface
+├── generation/          results -> cited answer
+│   ├── env.py              read .env (API keys stay local)
+│   ├── llm.py              Gemini, Claude or OpenAI, chosen in .env
+│   ├── prompt.py           numbered sources + citation and refusal rules
+│   └── answer.py           search, refuse if weak, ask the model
 ├── build_index.py       command: PDF -> saved index
-└── evaluate.py          command: measure Recall@k and MRR
+├── evaluate.py          command: measure Recall@k and MRR
+└── ask.py               command: ask a question, get a cited answer
 ```
 
 `tests/` has the same folders. Shared fake pieces for tests are in `tests/fakes.py`.
@@ -311,6 +317,29 @@ What this shows:
 
 Limits: only one reranker was tried, the evaluation has the same limitations as
 above, and the extra time per question was not measured.
+
+### Answer generation (built, not yet measured)
+
+```text
+question -> hybrid + rerank -> top 5 chunks -> prompt -> LLM -> answer with [1] [2] citations
+                                   |
+                  best score too low -> refuse, no LLM call
+```
+
+- The prompt gives the model numbered sources with their pages and tells it to
+  use only those sources, cite each claim, and reply with a fixed sentence when
+  the answer is not there. Source text is marked as untrusted, so instructions
+  inside the document are ignored.
+- Two refusal layers: a score threshold before the model, and the model's own
+  "not found" reply.
+- Citations are checked automatically: a number that matches no source is reported.
+- The provider is chosen in `.env` (Gemini, Claude or OpenAI), so the code does
+  not change when the provider does. Copy `.env.example` to `.env`, fill in one
+  key, and install that provider's package (`pip install -e ".[gemini]"`).
+
+```powershell
+python -m rag_lab.ask "What is a KDP?" data/index/structure-merged
+```
 
 ## Roadmap
 

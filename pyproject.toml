@@ -12,6 +12,10 @@ dependencies = ["numpy>=1.26", "pdfplumber>=0.11"]
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 embed = ["fastembed>=0.4"]
+# Install the one for the provider you use in .env
+gemini = ["google-genai>=1"]
+claude = ["anthropic>=0.40"]
+openai = ["openai>=1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
