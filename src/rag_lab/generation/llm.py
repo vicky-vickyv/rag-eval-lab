@@ -74,7 +74,7 @@ class OpenAIGenerator:
 
 # provider -> (class, name of the key variable, default model)
 PROVIDERS = {
-    "gemini": (GeminiGenerator, "GEMINI_API_KEY", "gemini-2.5-flash"),
+    "gemini": (GeminiGenerator, "GEMINI_API_KEY", "gemini-3.5-flash-lite"),
     "claude": (ClaudeGenerator, "ANTHROPIC_API_KEY", "claude-haiku-5-5"),
     "openai": (OpenAIGenerator, "OPENAI_API_KEY", "gpt-4o-mini"),
 }

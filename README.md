@@ -74,6 +74,7 @@ src/rag_lab/
 │   └── answer.py           search, refuse if weak, ask the model
 ├── build_index.py       command: PDF -> saved index
 ├── evaluate.py          command: measure Recall@k and MRR
+├── evaluate_answers.py  command: measure answers, refusals and citations
 └── ask.py               command: ask a question, get a cited answer
 ```
 
@@ -318,7 +319,7 @@ What this shows:
 Limits: only one reranker was tried, the evaluation has the same limitations as
 above, and the extra time per question was not measured.
 
-### Answer generation (built, not yet measured)
+### Answer generation
 
 ```text
 question -> hybrid + rerank -> top 5 chunks -> prompt -> LLM -> answer with [1] [2] citations
@@ -339,7 +340,35 @@ question -> hybrid + rerank -> top 5 chunks -> prompt -> LLM -> answer with [1] 
 
 ```powershell
 python -m rag_lab.ask "What is a KDP?" data/index/structure-merged
+python -m rag_lab.evaluate_answers data/eval/questions.jsonl data/index/structure-merged data/results/answers-gemini.jsonl
 ```
+
+Measured on the 41 evaluation questions with `gemini-3.5-flash-lite`, top 5 sources
+from hybrid search + reranking, **no score threshold** (so only the model's own
+refusal was tested). Every answer is saved in `data/results/answers-gemini.jsonl`.
+
+| Check | Result |
+|---|---|
+| Unanswerable questions refused (5) | **5 of 5** |
+| Answerable questions wrongly refused (36) | **0 of 36** |
+| Answers with a citation matching no source | 0 of 36 |
+| Answers with no citation at all | 0 of 36 |
+| Right page among the sources | 34 of 36 (misses: q18, q31) |
+
+- **Retrieval limits the answer.** For q18 and q31 the right page was not among
+  the sources, so the model answered from other pages of the handbook. The
+  answers look reasonable and their citations are valid, but they do not come
+  from the page the question was written for.
+- **The scores separate the two groups here.** The lowest top rerank score of an
+  answerable question is -0.4, the highest of an unanswerable one is -5.2, so a
+  threshold between them would refuse the 5 without an LLM call. It is not the
+  default: the model already refused all 5, and 5 examples are too few to trust a
+  threshold chosen on the same questions.
+- **Answer correctness is not scored automatically.** Citations only prove that
+  an answer points at a real source, not that it is right. Answers are saved so
+  they can be read and checked against the cited pages; an LLM judge was not used
+  because it would add another unverified layer.
+- One model and one run: results can change with the model or its version.
 
 ## Roadmap
 
@@ -354,6 +383,6 @@ python -m rag_lab.ask "What is a KDP?" data/index/structure-merged
 - [x] Merge very small chunks and measure the change
 - [x] Add hybrid search (BM25 + vector) and measure the change
 - [x] Add reranking and measure the change
-- [ ] Generate answers with citations and refusals
+- [x] Generate answers with citations and refusals
 - [ ] Move vector search to pgvector
 - [ ] Serve through an API with Docker
